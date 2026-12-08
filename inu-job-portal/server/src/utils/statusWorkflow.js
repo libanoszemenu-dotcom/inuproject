@@ -64,6 +64,27 @@ async function applyStatusChange(conn, { applicationId, to, userId, reason = nul
   if (!allowed.includes(to)) {
     throw new AppError(409, `Cannot change status from "${from}" to "${to}"`);
   }
+
+  // Position capacity: do not allow more 'selected' applications than positions_count.
+  if (to === 'selected') {
+    const [vac] = await conn.query(
+      `SELECT a.vacancy_id AS vacancy_id, v.positions_count AS positions_count
+         FROM applications a JOIN job_vacancies v ON v.id = a.vacancy_id
+        WHERE a.id = ?`,
+      [applicationId]
+    );
+    if (vac[0]) {
+      const positions = Number(vac[0].positions_count) || 0;
+      const [taken] = await conn.query(
+        `SELECT COUNT(*) AS c FROM applications WHERE vacancy_id = ? AND status = 'selected'`,
+        [vac[0].vacancy_id]
+      );
+      if (Number(taken[0].c) >= positions) {
+        throw new AppError(409, 'No positions left for this vacancy');
+      }
+    }
+  }
+
   await conn.query('UPDATE applications SET status = ? WHERE id = ?', [to, applicationId]);
   await conn.query(
     'INSERT INTO application_status_history (application_id, from_status, to_status, changed_by, reason) VALUES (?,?,?,?,?)',

@@ -46,7 +46,15 @@ export default function Register() {
         <form onSubmit={onSubmit} className="mt-5 space-y-4" noValidate>
           <TextField label="Full name" required autoComplete="name" value={form.full_name} onChange={set('full_name')} error={errors.full_name} />
           <TextField label="Email address" type="email" required autoComplete="email" value={form.email} onChange={set('email')} error={errors.email} />
-          <TextField label="Phone (optional)" type="tel" autoComplete="tel" value={form.phone} onChange={set('phone')} error={errors.phone} />
+          <TextField
+            label="Phone (optional)"
+            type="tel"
+            autoComplete="tel"
+            value={form.phone}
+            onChange={set('phone')}
+            error={errors.phone}
+            hint="Ethiopian mobile, e.g. 0912345678 or +251912345678."
+          />
           <TextField
             label="Password" type="password" required autoComplete="new-password" value={form.password} onChange={set('password')} error={errors.password}
             hint="At least 8 characters with an uppercase letter, a lowercase letter and a digit."

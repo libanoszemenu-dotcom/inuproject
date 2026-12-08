@@ -19,8 +19,15 @@ const password = z
   .regex(/[a-z]/, 'Password needs a lowercase letter')
   .regex(/[A-Z]/, 'Password needs an uppercase letter')
   .regex(/[0-9]/, 'Password needs a digit');
-const phone = z.string().trim().regex(/^\+?[0-9 ()-]{7,20}$/, 'Enter a valid phone number');
-const optionalPhone = z.union([phone, z.literal('')]).nullish().transform((v) => v || null);
+// Ethiopian mobile: 09xxxxxxxx, 9xxxxxxxx, or +2519xxxxxxxx (spaces/dashes/parens allowed).
+const phone = z.string().trim().regex(
+  /^\+?(251[\s\-()]*)?0?9[\s\-()]*[0-9]([\s\-()]*[0-9]){7}$/,
+  'Enter a valid Ethiopian mobile number (e.g., 0912345678 or +251912345678)'
+);
+const optionalPhone = z.preprocess(
+  (v) => (v == null || (typeof v === 'string' && v.trim() === '') ? null : typeof v === 'string' ? v.trim() : v),
+  phone.nullable()
+);
 const optionalText = (max) => z.string().trim().max(max).nullish().transform((v) => v || null);
 
 function validParts(y, mo, d, h = 0, mi = 0) {
@@ -29,10 +36,38 @@ function validParts(y, mo, d, h = 0, mi = 0) {
     dt.getUTCHours() === h && dt.getUTCMinutes() === mi;
 }
 
+// Age is checked against 1 Jan 2026 (project requirement): applicants must be 23–39.
+const REFERENCE_DATE = new Date(Date.UTC(2026, 0, 1));
+const MIN_AGE = 23;
+const MAX_AGE = 39;
+
+function ageAt(dobStr, ref) {
+  const [y, m, d] = dobStr.split('-').map(Number);
+  const dob = new Date(Date.UTC(y, m - 1, d));
+  let age = ref.getUTCFullYear() - dob.getUTCFullYear();
+  const monthDiff = ref.getUTCMonth() - dob.getUTCMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && ref.getUTCDate() < dob.getUTCDate())) {
+    age -= 1;
+  }
+  return age;
+}
+
 const dateOnly = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use format YYYY-MM-DD').refine((s) => {
   const [y, m, d] = s.split('-').map(Number);
   return validParts(y, m, d);
 }, 'Invalid date');
+
+/** Optional DOB; when set, age as of 2026-01-01 must be between MIN_AGE and MAX_AGE. */
+const optionalBirthDate = z.union([dateOnly, z.literal('')])
+  .nullish()
+  .transform((v) => v || null)
+  .refine((v) => {
+    if (!v) return true;
+    const age = ageAt(v, REFERENCE_DATE);
+    return age >= MIN_AGE && age <= MAX_AGE;
+  }, {
+    message: `Age must be between ${MIN_AGE} and ${MAX_AGE} years`,
+  });
 
 const dateTime = z
   .string()
@@ -80,7 +115,7 @@ const userResetPassword = z.object({ new_password: password });
 const profileUpdate = z.object({
   full_name: fullName.optional(),
   phone: optionalPhone,
-  date_of_birth: z.union([dateOnly, z.literal('')]).nullish().transform((v) => v || null),
+  date_of_birth: optionalBirthDate,
   city: optionalText(80),
   highest_education: optionalText(80),
   field_of_study: optionalText(120),

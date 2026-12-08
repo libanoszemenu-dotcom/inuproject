@@ -40,7 +40,7 @@ function CreateUserModal({ onClose, onDone }) {
       <form onSubmit={submit} className="space-y-4" noValidate>
         <TextField label="Full name" required value={form.full_name} onChange={set('full_name')} error={errors.full_name} />
         <TextField label="Email address" type="email" required value={form.email} onChange={set('email')} error={errors.email} />
-        <TextField label="Phone (optional)" type="tel" value={form.phone} onChange={set('phone')} error={errors.phone} />
+        <TextField label="Phone (optional)" type="tel" value={form.phone} onChange={set('phone')} error={errors.phone} hint="Ethiopian mobile, e.g. 0912345678." />
         <SelectField label="Role" value={form.role} onChange={set('role')} error={errors.role}>
           {STAFF_ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
         </SelectField>

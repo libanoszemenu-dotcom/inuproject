@@ -12,6 +12,11 @@ const EMPTY = {
 const EMPTY_EDU = { institution: '', degree_level: '', field_of_study: '', start_year: '', end_year: '' };
 const EMPTY_EXP = { employer: '', job_title: '', start_date: '', end_date: '', is_current: false, description: '' };
 const LEVELS = ['Certificate', 'Diploma', "Bachelor's degree", "Master's degree", 'PhD', 'Other'];
+// Age 23–39 as of 2026-01-01 (matches server validators/schemas.js).
+const DOB_MIN = '1986-01-02';
+const DOB_MAX = '2003-01-01';
+const PHONE_HINT = 'Ethiopian mobile, e.g. 0912345678 or +251912345678.';
+const DOB_HINT = 'Must be age 23–39 as of 2026.';
 
 const toEdu = (e) => ({ institution: e.institution || '', degree_level: e.degree_level || '', field_of_study: e.field_of_study || '', start_year: e.start_year ?? '', end_year: e.end_year ?? '' });
 const toExp = (e) => ({
@@ -181,8 +186,17 @@ export default function Profile() {
           <CardHeader title="Personal and summary" />
           <div className="grid gap-4 p-5 sm:grid-cols-2">
             <TextField label="Full name" required value={form.full_name} onChange={set('full_name')} error={errors.full_name} />
-            <TextField label="Phone" type="tel" value={form.phone} onChange={set('phone')} error={errors.phone} />
-            <TextField label="Date of birth" type="date" value={form.date_of_birth} onChange={set('date_of_birth')} error={errors.date_of_birth} />
+            <TextField label="Phone" type="tel" value={form.phone} onChange={set('phone')} error={errors.phone} hint={PHONE_HINT} />
+            <TextField
+              label="Date of birth"
+              type="date"
+              min={DOB_MIN}
+              max={DOB_MAX}
+              value={form.date_of_birth}
+              onChange={set('date_of_birth')}
+              error={errors.date_of_birth}
+              hint={DOB_HINT}
+            />
             <TextField label="City" value={form.city} onChange={set('city')} error={errors.city} />
             <SelectField label="Highest education" value={form.highest_education} onChange={set('highest_education')} error={errors.highest_education}>
               <option value="">Select...</option>
